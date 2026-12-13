@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nemesis-maintainer"
+version = "0.1.0"
+description = "Autonomous, local-first, mid-level-engineer software maintenance daemon"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "PyYAML>=6.0",
+    "Pydantic>=2.5",
+    "jsonschema>=4.20",
+    "cryptography>=41.0",
+]
+
+[project.scripts]
+nemesis = "nemesis.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nemesis*"]
+
+[tool.setuptools.package-data]
+nemesis = ["ui/*.html", "ui/*.js", "ui/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

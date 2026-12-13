@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEMESIS — Autonomous Maintenance Control Plane</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <h1>NEMESIS</h1>
+      </div>
+      <p class="muted">Autonomous Maintenance Control Plane &amp; RBAC Console</p>
+      <form id="login-form">
+        <label>Username
+          <input type="text" id="login-user" placeholder="admin" required />
+        </label>
+        <label>Password
+          <input type="password" id="login-pass" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn primary full">Sign In</button>
+        <p id="login-error" class="error-text"></p>
+      </form>
+      <div class="hint-box">
+        Default bootstrap admin: <code>admin</code> / <code>nemesis-admin</code>
+      </div>
+    </div>
+  </div>
+
+  <div id="project-picker-view" class="setup-shell hidden">
+    <header class="setup-topbar">
+      <div class="brand-row"><span class="brand-dot"></span><span class="brand-title">NEMESIS</span></div>
+      <div class="setup-account">
+        <span id="setup-user-name"></span>
+        <button id="setup-logout-btn" class="btn ghost small">Sign Out</button>
+      </div>
+    </header>
+    <main class="setup-content">
+      <div class="setup-intro">
+        <p class="eyebrow">PROJECT WORKSPACES</p>
+        <h1>Connect a project</h1>
+        <p class="muted">Import an existing project directory. Nemesis checks access, repository metadata, files, and available logs before adding it.</p>
+      </div>
+      <div id="setup-error" class="error-banner hidden" role="alert"></div>
+      <section class="setup-grid">
+        <div class="card import-card">
+          <div class="step-heading"><span class="step-number">1</span><div><h2>Import project</h2><p class="muted">Use an absolute path on this machine.</p></div></div>
+          <form id="project-import-form">
+            <label for="project-path">Project directory</label>
+            <div class="path-row">
+              <input id="project-path" type="text" placeholder="/home/you/projects/app or C:\projects\app" required />
+              <button id="project-import-btn" type="submit" class="btn">Import</button>
+            </div>
+          </form>
+          <div id="project-verification" class="verification-card hidden"></div>
+          <button id="project-add-btn" class="btn primary full" disabled>Add project to dashboard</button>
+        </div>
+        <div class="card project-list-card">
+          <div class="step-heading"><span class="step-number">2</span><div><h2>Your projects</h2><p class="muted">Open a workspace to inspect files and live activity.</p></div></div>
+          <div id="projects-grid" class="projects-grid"></div>
+          <div id="projects-empty" class="empty-state">No projects added yet.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <span class="brand-dot live"></span>
+        <span class="brand-title">NEMESIS</span>
+      </div>
+      <nav id="nav-links" class="nav-links"></nav>
+      <div class="user-card">
+        <div id="user-name" class="user-name"></div>
+        <div id="user-role" class="role-badge"></div>
+        <button id="logout-btn" class="btn ghost small full">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="project-topbar">
+          <button id="back-projects-btn" class="btn ghost small">← Projects</button>
+          <div><strong id="active-project-name"></strong><div id="active-project-path" class="muted"></div></div>
+        </div>
+        <div class="live-status">
+          <span id="phase-pill" class="pill idle">PHASE: IDLE</span>
+          <span id="live-ticket" class="mono">No active ticket</span>
+          <span id="live-detail" class="muted">Waiting for project tickets or monitored email</span>
+        </div>
+        <div class="topbar-actions">
+          <span id="sse-indicator" class="sse-badge">● SSE LIVE</span>
+        </div>
+      </header>
+      <div id="app-error" class="error-banner hidden" role="alert"></div>
+
+      <section id="sec-live" class="panel">
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <div class="split-grid">
+          <div class="card">
+            <h3>Active Plan List &amp; Recent Fixes</h3>
+            <div id="live-tickets-mini" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <h3>Realtime Execution Stream</h3>
+            <div id="sse-feed" class="feed-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-files" class="panel hidden">
+        <div class="section-head">
+          <div><h2>Project files</h2><p id="project-tree-summary" class="muted"></p></div>
+          <span id="project-current-file" class="current-file-badge">No file active</span>
+        </div>
+        <div id="project-tree" class="card file-tree"></div>
+      </section>
+
+      <section id="sec-tickets" class="panel hidden">
+        <div class="section-head">
+          <h2>Tickets &amp; Plan List</h2>
+          <select id="ticket-filter">
+            <option value="">All Statuses</option>
+            <option value="AWAITING_APPROVAL">Awaiting Approval</option>
+            <option value="REPLY_SENT">Fixed &amp; Replied</option>
+            <option value="ESCALATED_TIER3">Escalated (Tier 3)</option>
+            <option value="AUTO_ROLLED_BACK">Rolled Back</option>
+          </select>
+        </div>
+        <div id="tickets-table" class="card table-wrap"></div>
+      </section>
+
+      <section id="sec-diffs" class="panel hidden">
+        <h2>Code Diffs &amp; Line-Level Changes</h2>
+        <div id="diffs-list" class="card">Select a ticket from Tickets to inspect exact <code>from -&gt; to</code> line hunks.</div>
+      </section>
+
+      <section id="sec-ledger" class="panel hidden">
+        <div class="section-head">
+          <h2>Immutable Hash-Chained Audit Ledger</h2>
+          <button id="verify-ledger-btn" class="btn primary small">Verify Hash Chain</button>
+        </div>
+        <div id="ledger-verify-banner" class="hint-box hidden"></div>
+        <div id="ledger-table" class="card table-wrap"></div>
+      </section>
+
+      <section id="sec-canary" class="panel hidden">
+        <h2>CI/CD, Canary Rollouts &amp; Rollback Control</h2>
+        <div id="canary-table" class="card table-wrap"></div>
+      </section>
+
+      <section id="sec-systems" class="panel hidden">
+        <div class="section-head">
+          <h2>16 GB CPU-Only Systems, Broker &amp; Indexer</h2>
+          <div>
+            <button id="llm-check-btn" class="btn small">Test LLM Connection</button>
+            <button id="reindex-btn" class="btn primary small">Run Incremental Index</button>
+          </div>
+        </div>
+        <div id="llm-status" class="hint-box hidden" role="status"></div>
+        <div id="systems-grid" class="kpi-grid"></div>
+        <div id="systems-detail" class="card"></div>
+      </section>
+
+      <section id="sec-policy" class="panel hidden">
+        <h2>Plaintext Guardrails (NEMESIS.policy)</h2>
+        <div id="policy-grid" class="split-grid"></div>
+      </section>
+
+      <section id="sec-support" class="panel hidden">
+        <div class="section-head">
+          <div><h2>Raise a project ticket</h2><p class="muted">Create a request directly, then choose Work on Ticket. Low-risk patches can be applied; higher-risk changes wait for RBAC approval. Review status and diffs in the ticket ledger.</p></div>
+        </div>
+        <div class="card">
+          <form id="project-ticket-form" class="form-grid">
+            <label class="full-span">Ticket title
+              <input type="text" id="ticket-subject" maxlength="300" required />
+            </label>
+            <label>Work domain (optional)
+              <select id="ticket-domain">
+                <option value="">Auto-Classify</option>
+                <option value="frontend">Frontend</option>
+                <option value="backend">Backend</option>
+                <option value="auth">Authentication</option>
+                <option value="payments">Payments</option>
+              </select>
+            </label>
+            <label class="full-span">Request details
+              <textarea id="ticket-body" rows="6" required></textarea>
+            </label>
+            <button type="submit" class="btn primary">Raise Ticket</button>
+          </form>
+          <div id="ticket-submit-result" class="hint-box hidden" role="status"></div>
+        </div>
+      </section>
+
+      <section id="sec-rbac" class="panel hidden">
+        <h2>RBAC Member &amp; Role Management</h2>
+        <div class="split-grid">
+          <div class="card">
+            <h3>Create Team Member</h3>
+            <form id="rbac-create-form" class="form-grid">
+              <label>Username <input type="text" id="rbac-username" required /></label>
+              <label>Display Name <input type="text" id="rbac-display" required /></label>
+              <label>Role
+                <select id="rbac-role-select">
+                  <option value="devops">devops</option>
+                  <option value="systems_engineer">systems_engineer</option>
+                  <option value="developer">developer</option>
+                  <option value="security_auditor">security_auditor</option>
+                  <option value="support_lead">support_lead</option>
+                  <option value="admin">admin</option>
+                </select>
+              </label>
+              <label>Password <input type="password" id="rbac-password" required /></label>
+              <button type="submit" class="btn primary">Create Member</button>
+            </form>
+          </div>
+          <div class="card table-wrap">
+            <h3>Members &amp; Scopes</h3>
+            <div id="rbac-users-table"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-settings" class="panel hidden">
+        <div class="section-head">
+          <div><h2>Project integrations</h2><p class="muted">Configure the model endpoint and incoming mailbox for this project.</p></div>
+        </div>
+        <div id="settings-error" class="error-banner hidden" role="alert"></div>
+        <form id="project-settings-form" class="settings-grid">
+          <section class="card">
+            <p class="eyebrow">MODEL PROVIDER</p>
+            <h3>LLM connection</h3>
+            <label>Provider
+              <select id="settings-llm-provider" required>
+                <option value="customendpoint">OpenAI-compatible endpoint</option>
+                <option value="gemini">Google Gemini (AI Studio)</option>
+              </select>
+            </label>
+            <label><span id="settings-llm-url-label">Chat completions URL</span>
+              <input id="settings-llm-url" type="url" placeholder="https://provider.example/v1/chat/completions" />
+            </label>
+            <p id="settings-llm-url-help" class="muted">Use the provider's chat-completions URL.</p>
+            <label>Model ID<input id="settings-llm-model" type="text" placeholder="model-name" /></label>
+            <label>API key<input id="settings-llm-key" type="password" autocomplete="new-password" placeholder="Leave blank to keep the saved key" /></label>
+            <p id="settings-llm-key-state" class="muted"></p>
+          </section>
+          <section class="card">
+            <p class="eyebrow">INCOMING EMAIL</p>
+            <h3>IMAP mailbox monitor</h3>
+            <label class="toggle-row"><input id="settings-imap-enabled" type="checkbox" /> Enable monitoring</label>
+            <div class="settings-row">
+              <label>IMAP host<input id="settings-imap-host" type="text" placeholder="imap.example.com" /></label>
+              <label>Port<input id="settings-imap-port" type="number" min="1" max="65535" value="993" /></label>
+            </div>
+            <label>Mailbox username<input id="settings-imap-username" type="text" autocomplete="username" /></label>
+            <label>Mailbox password<input id="settings-imap-password" type="password" autocomplete="new-password" placeholder="Leave blank to keep the saved password" /></label>
+            <div class="settings-row">
+              <label>Folder<input id="settings-imap-folder" type="text" value="INBOX" /></label>
+              <label>Check every (seconds)<input id="settings-imap-interval" type="number" min="10" max="3600" value="30" /></label>
+            </div>
+            <p id="settings-imap-status" class="muted"></p>
+          </section>
+          <div class="settings-actions"><button type="submit" class="btn primary">Save integrations</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="ticket-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Ticket Details</h3>
+        <button id="modal-close" class="btn ghost small">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

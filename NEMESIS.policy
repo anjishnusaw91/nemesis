@@ -1,0 +1,82 @@
+# ==============================================================================
+# NEMESIS.policy — Plaintext Autonomous Maintenance Guardrails
+# Reviewed by humans, compiled deterministically by Nemesis PolicyCompiler.
+# ==============================================================================
+
+RESTRICTED ACCESS:
+  NO READ:
+    - .env*
+    - **/secrets/**
+    - **/*.pem
+    - **/*.key
+    - models.json
+    - config/production.credentials.*
+    - terraform/state/**
+
+  NO WRITE:
+    - database/migrations/**
+    - infra/terraform/**
+    - k8s/production/**
+    - .github/workflows/**
+    - Dockerfile*
+    - docker-compose.prod.yml
+    - package-lock.json
+    - poetry.lock
+    - backend/app/billing/**
+    - backend/app/crypto/**
+
+  LOCKED SYMBOLS:
+    - verify_jwt
+    - charge_customer
+    - rotate_api_keys
+    - execute_raw_sql
+    - dangerouslySetInnerHTML
+    - eval
+
+# Add owner-approved product rules here. Do not copy customer requests into this section.
+# For deterministic protection of specific implementation, also list protected paths under NO WRITE
+# or protected identifiers under LOCKED SYMBOLS.
+COMPANY INVARIANTS:
+
+AUTONOMOUS WORK DOMAINS:
+  - frontend
+  - docs
+  - tests
+  - ui
+  - copy
+
+APPROVAL REQUIRED WORK DOMAINS:
+  - backend
+  - api
+  - deploy
+  - mail
+  - auth
+
+BLOCKED WORK DOMAINS:
+  - payments
+  - migrations
+  - infra
+  - secrets
+  - security
+  - deps
+
+BLAST RADIUS LIMITS:
+  MAX FILES CHANGED PER TICKET: 5
+  MAX LINES CHANGED PER TICKET: 120
+  MAX NEW FUNCTIONS PER TICKET: 3
+  MAX CALLER FAN-OUT FOR TIER 1: 4
+  MAX RETRY ATTEMPTS ON TEST FAILURE: 3
+
+VERIFICATION GATES:
+  - REQUIRE REPRODUCTION CHECK BEFORE PATCH: true
+  - REQUIRE LINT AND TYPECHECK PASS: true
+  - REQUIRE EXISTING TEST SUITE PASS: true
+  - FORBID SKIPPING OR DELETING EXISTING TESTS: true
+
+DEPLOYMENT RULES:
+  CANARY SOAK MINUTES: 10
+  AUTO ROLLBACK IF HTTP 5XX RATE EXCEEDS: 0.5
+  APPROVAL LINK EXPIRY HOURS: 24
+
+CUSTOMER REPLY RULES:
+  MAX AUTO REPLIES PER SENDER PER DAY: 3
